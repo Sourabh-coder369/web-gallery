@@ -10,6 +10,7 @@ try {
 }
 const { cloud, save, load, list } = await import('./storage.js')
 const port = Number(process.env.PORT || 3000)
+const host = process.env.HOST || '127.0.0.1'
 const limit = 10 * 1024 * 1024
 const assets = new Map()
 for (const [path, file, type] of [
@@ -86,4 +87,4 @@ createServer(async (req, res) => {
     console.error(error.message)
     fail(503, 'Storage unavailable. Check your connection and settings.')
   }
-}).listen(port, '127.0.0.1', () => console.log('Frame at http://127.0.0.1:' + port + (cloud ? ' (S3)' : ' (local)')))
+}).listen(port, host, () => console.log('Frame listening on ' + host + ':' + port + (cloud ? ' (S3)' : ' (local)')))
