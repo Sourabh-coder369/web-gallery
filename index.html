@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Frame · Image library</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <strong><span class="logo" aria-hidden="true"></span>Frame</strong>
+    <span class="storage" id="storage">Connecting…</span>
+  </div></header>
+  <main class="wrap">
+    <h1>Image library</h1>
+    <section id="drop" aria-label="Upload images">
+      <div class="invite">
+        <h2>Drag &amp; drop images here</h2>
+        <p>JPG, PNG, WebP or GIF · Up to 10 MB each</p>
+        <button id="browse" class="primary"><span class="upload" aria-hidden="true"></span>Choose images</button>
+        <input id="files" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden>
+      </div>
+      <div class="art" aria-hidden="true">
+        <div class="print back"><div class="scene"></div></div>
+        <div class="print front"><div class="scene"><i></i><b></b></div></div>
+        <span class="star one">✦</span><span class="star two">✦</span><span class="star three">✦</span>
+      </div>
+    </section>
+    <div id="status" role="status"></div>
+    <div class="toolbar">
+      <h2>All images <span id="count">0</span></h2>
+      <label><span class="search" aria-hidden="true"></span><input type="search" id="query" placeholder="Search images" aria-label="Search images"></label>
+    </div>
+    <div id="gallery"></div>
+    <div id="empty" hidden><span aria-hidden="true" class="photo"></span><h3 id="message"></h3><p id="hint"></p></div>
+  </main>
+  <dialog aria-labelledby="caption">
+    <div class="viewer"><button id="close" aria-label="Close preview">×</button><img id="preview" alt=""></div>
+    <footer><div><strong id="caption"></strong><small id="details"></small></div><a id="download" download>Download</a></footer>
+  </dialog>
+</body>
+</html>
