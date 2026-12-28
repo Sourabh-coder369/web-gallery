@@ -1,6 +1,14 @@
 # Frame
 
-Run `npm start` with Node.js 22 or later and open http://127.0.0.1:3000. The server listens on this computer only. Choose or drop JPEG, PNG, WebP or GIF images up to 10 MB each. Click a gallery image to preview or download it.
+Run `npm start` with Node.js 22 or later and open http://127.0.0.1. The server listens on 127.0.0.1:80 by default. Set `PORT=3000` in `.env` to use http://127.0.0.1:3000 instead. Choose or drop JPEG, PNG, WebP or GIF images up to 10 MB each. Click a gallery image to preview or download it.
+
+## Access from EC2
+
+For an SSH tunnel, forward laptop port 3000 to `127.0.0.1:80` on EC2 and open http://localhost:3000.
+
+For direct HTTP access, set `HOST=0.0.0.0` and `PUBLIC_HOST` to the instance's public IP or DNS name in `.env`. Use only the hostname or IP, without a scheme or port. Allow TCP port 80 from your IP in the EC2 security group. Anyone who can reach the gallery can view and upload images.
+
+On Linux, if port 80 requires elevated privileges, grant the service permission to bind low ports (for example, `AmbientCapabilities=CAP_NET_BIND_SERVICE` in a systemd service) and run the app as a regular user.
 
 ## Connect Amazon S3
 

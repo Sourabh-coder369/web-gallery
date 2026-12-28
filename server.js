@@ -9,8 +9,11 @@ try {
   if (error.code !== 'ENOENT') throw error
 }
 const { cloud, save, load, list } = await import('./storage.js')
-const port = Number(process.env.PORT || 3000)
+const port = Number(process.env.PORT || 80)
 const host = process.env.HOST || '127.0.0.1'
+const hostNames = ['localhost', '127.0.0.1', process.env.PUBLIC_HOST].filter(Boolean)
+const allowedHosts = new Set(hostNames.map(name => name + ':' + port))
+if (port === 80) hostNames.forEach(name => allowedHosts.add(name))
 const limit = 10 * 1024 * 1024
 const assets = new Map()
 for (const [path, file, type] of [
@@ -48,7 +51,7 @@ createServer(async (req, res) => {
   const json = (status, data) => send(status, 'application/json', JSON.stringify(data))
   const fail = (status, error) => json(status, { error })
   try {
-    if (!['localhost:' + port, '127.0.0.1:' + port].includes(req.headers.host)) return fail(403, 'Invalid host')
+    if (!allowedHosts.has(req.headers.host)) return fail(403, 'Invalid host')
     if (req.method === 'GET' && assets.has(req.url)) return send(200, ...assets.get(req.url))
     if (req.method === 'GET' && req.url === '/api/images') {
       const images = (await list()).map(describe).filter(Boolean).sort((a, b) => b.date - a.date)
