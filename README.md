@@ -18,3 +18,12 @@ On Linux, if port 80 requires elevated privileges, grant the service permission 
 4. Run `npm ci` and restart the server. For the `web-gallery` service, run `sudo systemctl restart web-gallery`. Refresh the page, upload an image and check the bucket's `images/` prefix. The header should show **Amazon S3**.
 
 With `S3_BUCKET` unset, the header shows **Local storage** and files are saved in `uploads/`. The gallery reads the active storage location. Local images can be uploaded again after switching to S3.
+
+## Store image metadata in DynamoDB
+
+1. Create `GalleryImages` in the same region as the bucket, with String partition key `gallery` and String sort key `id`. Grant the EC2 role `dynamodb:PutItem` and `dynamodb:Query` on this table.
+2. Add `DYNAMODB_TABLE=GalleryImages` to the existing EC2 `.env` and run `npm ci`.
+3. Stop the gallery before importing so uploads cannot arrive during the switch. Run `npm run import:metadata` before starting the updated server. This saves one record per gallery image under `gallery=main` using the existing S3 keys. Repeating the import replaces records with the same keys.
+4. Start the gallery and check `GET /api/images`. Upload an image and confirm its record appears in the table. Image files remain in S3. Without `DYNAMODB_TABLE`, the gallery lists images directly from S3.
+
+If a metadata write fails after the image is saved to S3, the upload returns an error. Run `npm run import:metadata` again to recover the missing record.

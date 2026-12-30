@@ -8,7 +8,7 @@ try {
 } catch (error) {
   if (error.code !== 'ENOENT') throw error
 }
-const { cloud, save, load, list } = await import('./storage.js')
+const { cloud, save, load, listImages, describe } = await import('./storage.js')
 const port = Number(process.env.PORT || 80)
 const host = process.env.HOST || '127.0.0.1'
 const hostNames = ['localhost', '127.0.0.1', process.env.PUBLIC_HOST].filter(Boolean)
@@ -31,15 +31,6 @@ function format(bytes) {
   if (['GIF87a', 'GIF89a'].includes(bytes.toString('ascii', 0, 6))) return 'gif'
 }
 
-function describe(id) {
-  const match = /^(\d{13})-([a-f0-9-]{36})-(\d{1,8})-([A-Za-z0-9_-]{1,400})\.(png|jpeg|webp|gif)$/.exec(id)
-  if (!match) return
-  return {
-    id, date: Number(match[1]), size: Number(match[3]),
-    name: Buffer.from(match[4], 'base64url').toString(), type: 'image/' + match[5]
-  }
-}
-
 createServer(async (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff')
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
@@ -54,7 +45,7 @@ createServer(async (req, res) => {
     if (!allowedHosts.has(req.headers.host)) return fail(403, 'Invalid host')
     if (req.method === 'GET' && assets.has(req.url)) return send(200, ...assets.get(req.url))
     if (req.method === 'GET' && req.url === '/api/images') {
-      const images = (await list()).map(describe).filter(Boolean).sort((a, b) => b.date - a.date)
+      const images = await listImages()
       return json(200, { cloud, images })
     }
     if (req.method === 'GET' && req.url.startsWith('/images/')) {
@@ -82,7 +73,7 @@ createServer(async (req, res) => {
       if (!name.length || name.length > 300) return fail(400, 'Invalid filename')
       const id = [Date.now(), randomUUID(), size, name.toString('base64url')].join('-') + '.' + extension
       const image = describe(id)
-      await save(id, bytes, image.type)
+      await save(image, bytes)
       return json(201, image)
     }
     fail(404, 'Page unavailable')
