@@ -27,3 +27,11 @@ With `S3_BUCKET` unset, the header shows **Local storage** and files are saved i
 4. Start the gallery and check `GET /api/images`. Upload an image and confirm its record appears in the table. Image files remain in S3. Without `DYNAMODB_TABLE`, the gallery lists images directly from S3.
 
 If a metadata write fails after the image is saved to S3, the upload returns an error. Run `npm run import:metadata` again to recover the missing record.
+
+## Queue JPEG conversions
+
+1. Set up the Lambda SQS trigger and grant the EC2 role `sqs:SendMessage` on the queue.
+2. Keep the S3 and DynamoDB settings in `.env` and set `SQS_QUEUE_URL` to the queue URL from the SQS console. Run `npm ci` and restart the gallery.
+3. Upload an image. After saving the original in S3 and metadata in DynamoDB, the server sends `{"id":"<image ID>"}` to SQS. HTTP 201 confirms the queue accepted the message. Check the DynamoDB record for `conversionStatus=ready` and the JPEG under `jpg/` in S3.
+
+If the server cannot confirm the queue send, it returns HTTP 503 with the saved image ID. Check the record and resend the message with that ID if conversion is missing. Leave `SQS_QUEUE_URL` unset to disable conversion jobs.

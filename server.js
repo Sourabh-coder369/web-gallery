@@ -2,6 +2,7 @@ import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { loadEnvFile } from 'node:process'
+import { SendMessageCommand, SQSClient } from '@aws-sdk/client-sqs'
 
 try {
   loadEnvFile(new URL('./.env', import.meta.url))
@@ -9,6 +10,11 @@ try {
   if (error.code !== 'ENOENT') throw error
 }
 const { cloud, save, load, listImages, describe } = await import('./storage.js')
+const queueUrl = process.env.SQS_QUEUE_URL
+if (queueUrl && (!cloud || !process.env.DYNAMODB_TABLE)) {
+  throw new Error('SQS_QUEUE_URL requires S3_BUCKET and DYNAMODB_TABLE')
+}
+const sqs = queueUrl ? new SQSClient({ region: process.env.AWS_REGION }) : null
 const port = Number(process.env.PORT || 80)
 const host = process.env.HOST || '127.0.0.1'
 const hostNames = ['localhost', '127.0.0.1', process.env.PUBLIC_HOST].filter(Boolean)
@@ -74,6 +80,17 @@ createServer(async (req, res) => {
       const id = [Date.now(), randomUUID(), size, name.toString('base64url')].join('-') + '.' + extension
       const image = describe(id)
       await save(image, bytes)
+      if (sqs) {
+        try {
+          await sqs.send(new SendMessageCommand({
+            QueueUrl: queueUrl,
+            MessageBody: JSON.stringify({ id: image.id })
+          }))
+        } catch (error) {
+          console.error('Could not confirm conversion job for ' + id, error.message)
+          return json(503, { error: 'Image saved, but JPEG conversion could not be confirmed.', id })
+        }
+      }
       return json(201, image)
     }
     fail(404, 'Page unavailable')
